@@ -1,0 +1,1319 @@
+{
+  "base_name": "Wichita Lead Marketplace",
+  "tables": [
+    {
+      "name": "Orders",
+      "primary_field": "order_id",
+      "description": "One row per homeowner request.",
+      "fields": [
+        {
+          "name": "order_id",
+          "type": "singleLineText",
+          "options": "",
+          "required": "yes",
+          "default": "",
+          "notes": "Primary field. Format ORD-YYYYMMDD-XXXX."
+        },
+        {
+          "name": "created_at",
+          "type": "dateTime",
+          "options": "",
+          "required": "yes",
+          "default": "",
+          "notes": "ISO 8601 UTC."
+        },
+        {
+          "name": "updated_at",
+          "type": "dateTime",
+          "options": "",
+          "required": "yes",
+          "default": "",
+          "notes": ""
+        },
+        {
+          "name": "status",
+          "type": "singleSelect",
+          "options": "new, matched, claimed, contacted, closed_won, closed_lost, expired, cancelled",
+          "required": "yes",
+          "default": "new",
+          "notes": "State machine; see blueprint section c."
+        },
+        {
+          "name": "trade",
+          "type": "singleSelect",
+          "options": "Foundation repair, Basement waterproofing, Crawl space, Concrete leveling, Plumbing, HVAC, Electrical, Handyman, Other",
+          "required": "yes",
+          "default": "",
+          "notes": "Homeowner trade/category. Default Foundation repair."
+        },
+        {
+          "name": "service",
+          "type": "singleLineText",
+          "options": "",
+          "required": "",
+          "default": "",
+          "notes": "Hidden form field synced from trade; kept for backward compatibility."
+        },
+        {
+          "name": "problem_description",
+          "type": "multilineText",
+          "options": "",
+          "required": "yes",
+          "default": "",
+          "notes": ""
+        },
+        {
+          "name": "urgency",
+          "type": "singleSelect",
+          "options": "emergency, 48h, this_week, flexible",
+          "required": "yes",
+          "default": "",
+          "notes": ""
+        },
+        {
+          "name": "address",
+          "type": "singleLineText",
+          "options": "",
+          "required": "yes",
+          "default": "",
+          "notes": "Property street address."
+        },
+        {
+          "name": "city",
+          "type": "singleLineText",
+          "options": "",
+          "required": "yes",
+          "default": "",
+          "notes": ""
+        },
+        {
+          "name": "state",
+          "type": "singleLineText",
+          "options": "",
+          "required": "yes",
+          "default": "KS",
+          "notes": ""
+        },
+        {
+          "name": "zip",
+          "type": "singleLineText",
+          "options": "",
+          "required": "yes",
+          "default": "",
+          "notes": "5-digit ZIP; used for matching."
+        },
+        {
+          "name": "name",
+          "type": "singleLineText",
+          "options": "",
+          "required": "yes",
+          "default": "",
+          "notes": ""
+        },
+        {
+          "name": "phone",
+          "type": "singleLineText",
+          "options": "",
+          "required": "yes",
+          "default": "",
+          "notes": ""
+        },
+        {
+          "name": "email",
+          "type": "email",
+          "options": "",
+          "required": "",
+          "default": "",
+          "notes": "Optional unless preferred_contact=email."
+        },
+        {
+          "name": "preferred_contact",
+          "type": "singleSelect",
+          "options": "phone_call, text, email",
+          "required": "yes",
+          "default": "phone_call",
+          "notes": ""
+        },
+        {
+          "name": "budget_range",
+          "type": "singleSelect",
+          "options": "under_1000, 1000_3000, 3000_7000, 7000_15000, 15000_plus, not_sure",
+          "required": "",
+          "default": "",
+          "notes": "Optional; blank allowed."
+        },
+        {
+          "name": "photo_name",
+          "type": "singleLineText",
+          "options": "",
+          "required": "",
+          "default": "",
+          "notes": "Filename if a photo was selected; photos are texted/emailed separately."
+        },
+        {
+          "name": "consent_tcpa",
+          "type": "checkbox",
+          "options": "",
+          "required": "yes",
+          "default": "",
+          "notes": "Must be true to route."
+        },
+        {
+          "name": "consent_text_version",
+          "type": "singleLineText",
+          "options": "",
+          "required": "",
+          "default": "marketplace-v1",
+          "notes": "Version of consent language shown."
+        },
+        {
+          "name": "source_page",
+          "type": "singleLineText",
+          "options": "",
+          "required": "",
+          "default": "",
+          "notes": "Hidden form field; page file name."
+        },
+        {
+          "name": "source_url",
+          "type": "url",
+          "options": "",
+          "required": "",
+          "default": "",
+          "notes": "Full URL including UTMs."
+        },
+        {
+          "name": "utm_source",
+          "type": "singleLineText",
+          "options": "",
+          "required": "",
+          "default": "",
+          "notes": ""
+        },
+        {
+          "name": "utm_medium",
+          "type": "singleLineText",
+          "options": "",
+          "required": "",
+          "default": "",
+          "notes": ""
+        },
+        {
+          "name": "utm_campaign",
+          "type": "singleLineText",
+          "options": "",
+          "required": "",
+          "default": "",
+          "notes": ""
+        },
+        {
+          "name": "ip_hash",
+          "type": "singleLineText",
+          "options": "",
+          "required": "",
+          "default": "",
+          "notes": "Salted SHA-256 prefix; never store raw IP."
+        },
+        {
+          "name": "user_agent",
+          "type": "singleLineText",
+          "options": "",
+          "required": "",
+          "default": "",
+          "notes": ""
+        },
+        {
+          "name": "matched_at",
+          "type": "dateTime",
+          "options": "",
+          "required": "",
+          "default": "",
+          "notes": ""
+        },
+        {
+          "name": "claimed_at",
+          "type": "dateTime",
+          "options": "",
+          "required": "",
+          "default": "",
+          "notes": "First claim time."
+        },
+        {
+          "name": "contacted_at",
+          "type": "dateTime",
+          "options": "",
+          "required": "",
+          "default": "",
+          "notes": "Set when a pro marks contacted or homeowner confirms."
+        },
+        {
+          "name": "closed_at",
+          "type": "dateTime",
+          "options": "",
+          "required": "",
+          "default": "",
+          "notes": ""
+        },
+        {
+          "name": "claim_deadline",
+          "type": "dateTime",
+          "options": "",
+          "required": "",
+          "default": "",
+          "notes": "Current wave deadline (intake + 15 min)."
+        },
+        {
+          "name": "claim_count",
+          "type": "number",
+          "options": "",
+          "required": "",
+          "default": "0",
+          "notes": "Number of pros who claimed (max 3)."
+        },
+        {
+          "name": "max_claims",
+          "type": "number",
+          "options": "",
+          "required": "",
+          "default": "3",
+          "notes": ""
+        },
+        {
+          "name": "assigned_pro_count",
+          "type": "number",
+          "options": "",
+          "required": "",
+          "default": "0",
+          "notes": "Offers created in current/initial wave."
+        },
+        {
+          "name": "escalation_wave",
+          "type": "number",
+          "options": "",
+          "required": "",
+          "default": "0",
+          "notes": "0=new, 1=first fan-out, 2/3=escalations."
+        },
+        {
+          "name": "next_action_at",
+          "type": "dateTime",
+          "options": "",
+          "required": "",
+          "default": "",
+          "notes": "Next SLA timer deadline."
+        },
+        {
+          "name": "fallback_notified_at",
+          "type": "dateTime",
+          "options": "",
+          "required": "",
+          "default": "",
+          "notes": "Set when no pro matched and ops was alerted."
+        },
+        {
+          "name": "lead_fee_cents",
+          "type": "number",
+          "options": "",
+          "required": "",
+          "default": "0",
+          "notes": "Internal transfer value per claim in cents."
+        },
+        {
+          "name": "billing_status",
+          "type": "singleSelect",
+          "options": "not_billable, pending, invoiced, paid, waived, failed",
+          "required": "",
+          "default": "not_billable",
+          "notes": ""
+        },
+        {
+          "name": "stripe_invoice_id",
+          "type": "singleLineText",
+          "options": "",
+          "required": "",
+          "default": "",
+          "notes": ""
+        },
+        {
+          "name": "notes",
+          "type": "multilineText",
+          "options": "",
+          "required": "",
+          "default": "",
+          "notes": ""
+        }
+      ]
+    },
+    {
+      "name": "Pros",
+      "primary_field": "pro_id",
+      "description": "One row per service pro / business.",
+      "fields": [
+        {
+          "name": "pro_id",
+          "type": "singleLineText",
+          "options": "",
+          "required": "yes",
+          "default": "",
+          "notes": "Primary field. Format PRO-0001."
+        },
+        {
+          "name": "company_name",
+          "type": "singleLineText",
+          "options": "",
+          "required": "yes",
+          "default": "",
+          "notes": ""
+        },
+        {
+          "name": "contact_name",
+          "type": "singleLineText",
+          "options": "",
+          "required": "",
+          "default": "",
+          "notes": ""
+        },
+        {
+          "name": "phone",
+          "type": "singleLineText",
+          "options": "",
+          "required": "yes",
+          "default": "",
+          "notes": "E.164 recommended, e.g. +13165550100; receives lead SMS."
+        },
+        {
+          "name": "email",
+          "type": "email",
+          "options": "",
+          "required": "yes",
+          "default": "",
+          "notes": ""
+        },
+        {
+          "name": "website",
+          "type": "url",
+          "options": "",
+          "required": "",
+          "default": "",
+          "notes": ""
+        },
+        {
+          "name": "city",
+          "type": "singleLineText",
+          "options": "",
+          "required": "",
+          "default": "",
+          "notes": ""
+        },
+        {
+          "name": "state",
+          "type": "singleLineText",
+          "options": "",
+          "required": "",
+          "default": "KS",
+          "notes": ""
+        },
+        {
+          "name": "base_zip",
+          "type": "singleLineText",
+          "options": "",
+          "required": "",
+          "default": "",
+          "notes": "Primary ZIP centroid for radius checks."
+        },
+        {
+          "name": "zip_codes_csv",
+          "type": "singleLineText",
+          "options": "",
+          "required": "",
+          "default": "",
+          "notes": "Comma-separated ZIPs the pro covers, e.g. 67208,67206,67218."
+        },
+        {
+          "name": "service_radius_miles",
+          "type": "number",
+          "options": "",
+          "required": "",
+          "default": "0",
+          "notes": "Radius around base_zip; 0 disables radius matching."
+        },
+        {
+          "name": "trades",
+          "type": "multipleSelects",
+          "options": "Foundation repair, Basement waterproofing, Crawl space, Concrete leveling, Plumbing, HVAC, Electrical, Handyman, Other",
+          "required": "yes",
+          "default": "",
+          "notes": "Trades this pro accepts."
+        },
+        {
+          "name": "tier",
+          "type": "singleSelect",
+          "options": "Starter, Pro, Elite, PayAsYouGo",
+          "required": "",
+          "default": "Starter",
+          "notes": ""
+        },
+        {
+          "name": "status",
+          "type": "singleSelect",
+          "options": "pending, active, paused, suspended, cancelled",
+          "required": "yes",
+          "default": "pending",
+          "notes": "Only active pros are matched."
+        },
+        {
+          "name": "licensed_attested",
+          "type": "checkbox",
+          "options": "",
+          "required": "yes",
+          "default": "",
+          "notes": "Self-attestation; platform does not verify."
+        },
+        {
+          "name": "insured_attested",
+          "type": "checkbox",
+          "options": "",
+          "required": "yes",
+          "default": "",
+          "notes": "Self-attestation; platform does not verify."
+        },
+        {
+          "name": "authorized_attested",
+          "type": "checkbox",
+          "options": "",
+          "required": "yes",
+          "default": "",
+          "notes": "Authorized to work in Kansas; self-attestation."
+        },
+        {
+          "name": "terms_accepted",
+          "type": "checkbox",
+          "options": "",
+          "required": "yes",
+          "default": "",
+          "notes": ""
+        },
+        {
+          "name": "terms_version",
+          "type": "singleLineText",
+          "options": "",
+          "required": "",
+          "default": "2026-12-26",
+          "notes": ""
+        },
+        {
+          "name": "attestation_date",
+          "type": "dateTime",
+          "options": "",
+          "required": "",
+          "default": "",
+          "notes": ""
+        },
+        {
+          "name": "no_guarantee_ack",
+          "type": "checkbox",
+          "options": "",
+          "required": "yes",
+          "default": "",
+          "notes": "Acknowledges no guarantee of leads/work and up to 3 pros per request."
+        },
+        {
+          "name": "stripe_customer_id",
+          "type": "singleLineText",
+          "options": "",
+          "required": "",
+          "default": "",
+          "notes": "cus_... from Stripe."
+        },
+        {
+          "name": "stripe_subscription_id",
+          "type": "singleLineText",
+          "options": "",
+          "required": "",
+          "default": "",
+          "notes": "sub_... from Stripe."
+        },
+        {
+          "name": "stripe_price_id",
+          "type": "singleLineText",
+          "options": "",
+          "required": "",
+          "default": "",
+          "notes": "price_... currently active."
+        },
+        {
+          "name": "subscription_status",
+          "type": "singleSelect",
+          "options": "none, trialing, active, past_due, canceled, unpaid, incomplete, paused",
+          "required": "",
+          "default": "none",
+          "notes": ""
+        },
+        {
+          "name": "plan_name",
+          "type": "singleLineText",
+          "options": "",
+          "required": "",
+          "default": "",
+          "notes": "Starter / Pro / Elite / Pay-as-you-go."
+        },
+        {
+          "name": "plan_started_at",
+          "type": "dateTime",
+          "options": "",
+          "required": "",
+          "default": "",
+          "notes": ""
+        },
+        {
+          "name": "trial_ends_at",
+          "type": "dateTime",
+          "options": "",
+          "required": "",
+          "default": "",
+          "notes": ""
+        },
+        {
+          "name": "current_period_end",
+          "type": "dateTime",
+          "options": "",
+          "required": "",
+          "default": "",
+          "notes": ""
+        },
+        {
+          "name": "cancel_at_period_end",
+          "type": "checkbox",
+          "options": "",
+          "required": "",
+          "default": "false",
+          "notes": ""
+        },
+        {
+          "name": "monthly_price_cents",
+          "type": "number",
+          "options": "",
+          "required": "",
+          "default": "0",
+          "notes": ""
+        },
+        {
+          "name": "included_lead_credits",
+          "type": "number",
+          "options": "",
+          "required": "",
+          "default": "0",
+          "notes": "Credits included per billing period (Starter 2, Pro 5, Elite 10)."
+        },
+        {
+          "name": "lead_credits_remaining",
+          "type": "number",
+          "options": "",
+          "required": "",
+          "default": "0",
+          "notes": "Decremented on claim; topped up by credit packs or monthly reset."
+        },
+        {
+          "name": "overage_lead_fee_cents",
+          "type": "number",
+          "options": "",
+          "required": "",
+          "default": "0",
+          "notes": "Flat fee per claimed lead beyond credits."
+        },
+        {
+          "name": "monthly_lead_cap",
+          "type": "number",
+          "options": "",
+          "required": "",
+          "default": "0",
+          "notes": "0 = no monthly cap."
+        },
+        {
+          "name": "daily_lead_cap",
+          "type": "number",
+          "options": "",
+          "required": "",
+          "default": "0",
+          "notes": "Max open claims/assignments; 0 = no daily cap."
+        },
+        {
+          "name": "open_lead_count",
+          "type": "number",
+          "options": "",
+          "required": "",
+          "default": "0",
+          "notes": "Claims currently open; reset when closed."
+        },
+        {
+          "name": "leads_this_month",
+          "type": "number",
+          "options": "",
+          "required": "",
+          "default": "0",
+          "notes": "Claims in current billing period; reset on invoice.paid / period start."
+        },
+        {
+          "name": "last_lead_at",
+          "type": "dateTime",
+          "options": "",
+          "required": "",
+          "default": "",
+          "notes": "Used for fair rotation."
+        },
+        {
+          "name": "rating_avg",
+          "type": "number",
+          "options": "",
+          "required": "",
+          "default": "0",
+          "notes": "0-5; computed from approved Reviews."
+        },
+        {
+          "name": "review_count",
+          "type": "number",
+          "options": "",
+          "required": "",
+          "default": "0",
+          "notes": ""
+        },
+        {
+          "name": "acceptance_rate",
+          "type": "number",
+          "options": "",
+          "required": "",
+          "default": "0",
+          "notes": "0-1; claimed/offered, computed from Assignments."
+        },
+        {
+          "name": "sms_opt_in",
+          "type": "checkbox",
+          "options": "",
+          "required": "",
+          "default": "true",
+          "notes": ""
+        },
+        {
+          "name": "emergency_available",
+          "type": "checkbox",
+          "options": "",
+          "required": "",
+          "default": "false",
+          "notes": "Boosted for emergency requests."
+        },
+        {
+          "name": "dunning_attempts",
+          "type": "number",
+          "options": "",
+          "required": "",
+          "default": "0",
+          "notes": ""
+        },
+        {
+          "name": "notes",
+          "type": "multilineText",
+          "options": "",
+          "required": "",
+          "default": "",
+          "notes": ""
+        },
+        {
+          "name": "created_at",
+          "type": "dateTime",
+          "options": "",
+          "required": "",
+          "default": "",
+          "notes": ""
+        },
+        {
+          "name": "updated_at",
+          "type": "dateTime",
+          "options": "",
+          "required": "",
+          "default": "",
+          "notes": ""
+        }
+      ]
+    },
+    {
+      "name": "Assignments",
+      "primary_field": "assignment_id",
+      "description": "Join table: one row per order-pro offer/claim.",
+      "fields": [
+        {
+          "name": "assignment_id",
+          "type": "singleLineText",
+          "options": "",
+          "required": "yes",
+          "default": "",
+          "notes": "Primary field. ASG-..."
+        },
+        {
+          "name": "order",
+          "type": "multipleRecordLinks",
+          "options": "Orders",
+          "required": "yes",
+          "default": "",
+          "notes": "Link to Orders (single link)."
+        },
+        {
+          "name": "pro",
+          "type": "multipleRecordLinks",
+          "options": "Pros",
+          "required": "yes",
+          "default": "",
+          "notes": "Link to Pros (single link)."
+        },
+        {
+          "name": "status",
+          "type": "singleSelect",
+          "options": "offered, viewed, claimed, declined, expired, revoked",
+          "required": "yes",
+          "default": "offered",
+          "notes": ""
+        },
+        {
+          "name": "rank",
+          "type": "number",
+          "options": "",
+          "required": "",
+          "default": "",
+          "notes": "1-3 within the wave."
+        },
+        {
+          "name": "wave",
+          "type": "number",
+          "options": "",
+          "required": "",
+          "default": "1",
+          "notes": "Fan-out wave number."
+        },
+        {
+          "name": "claim_token",
+          "type": "singleLineText",
+          "options": "",
+          "required": "yes",
+          "default": "",
+          "notes": "Random UUID; lookup key for /api/claim."
+        },
+        {
+          "name": "claim_url",
+          "type": "url",
+          "options": "",
+          "required": "yes",
+          "default": "",
+          "notes": ""
+        },
+        {
+          "name": "notified_at",
+          "type": "dateTime",
+          "options": "",
+          "required": "",
+          "default": "",
+          "notes": ""
+        },
+        {
+          "name": "notification_channel",
+          "type": "singleSelect",
+          "options": "sms, email, none",
+          "required": "",
+          "default": "sms",
+          "notes": ""
+        },
+        {
+          "name": "claim_deadline",
+          "type": "dateTime",
+          "options": "",
+          "required": "yes",
+          "default": "",
+          "notes": ""
+        },
+        {
+          "name": "viewed_at",
+          "type": "dateTime",
+          "options": "",
+          "required": "",
+          "default": "",
+          "notes": ""
+        },
+        {
+          "name": "claimed_at",
+          "type": "dateTime",
+          "options": "",
+          "required": "",
+          "default": "",
+          "notes": ""
+        },
+        {
+          "name": "reminder_sent_at",
+          "type": "dateTime",
+          "options": "",
+          "required": "",
+          "default": "",
+          "notes": ""
+        },
+        {
+          "name": "outcome",
+          "type": "singleSelect",
+          "options": "pending, won, lost, no_response",
+          "required": "",
+          "default": "pending",
+          "notes": ""
+        },
+        {
+          "name": "lead_fee_cents",
+          "type": "number",
+          "options": "",
+          "required": "",
+          "default": "0",
+          "notes": ""
+        },
+        {
+          "name": "billing_status",
+          "type": "singleSelect",
+          "options": "pending, invoiced, paid, waived, failed, credit",
+          "required": "",
+          "default": "pending",
+          "notes": ""
+        },
+        {
+          "name": "billing_method",
+          "type": "singleSelect",
+          "options": "subscription_included, subscription_overage, credit_pack, none",
+          "required": "",
+          "default": "none",
+          "notes": ""
+        },
+        {
+          "name": "stripe_invoice_item_id",
+          "type": "singleLineText",
+          "options": "",
+          "required": "",
+          "default": "",
+          "notes": ""
+        },
+        {
+          "name": "stripe_usage_record_id",
+          "type": "singleLineText",
+          "options": "",
+          "required": "",
+          "default": "",
+          "notes": ""
+        },
+        {
+          "name": "created_at",
+          "type": "dateTime",
+          "options": "",
+          "required": "",
+          "default": "",
+          "notes": ""
+        },
+        {
+          "name": "updated_at",
+          "type": "dateTime",
+          "options": "",
+          "required": "",
+          "default": "",
+          "notes": ""
+        }
+      ]
+    },
+    {
+      "name": "Subscriptions",
+      "primary_field": "subscription_id",
+      "description": "Billing record per pro plan or credit pack.",
+      "fields": [
+        {
+          "name": "subscription_id",
+          "type": "singleLineText",
+          "options": "",
+          "required": "yes",
+          "default": "",
+          "notes": "Primary field. sub_... or SUB-..."
+        },
+        {
+          "name": "pro",
+          "type": "multipleRecordLinks",
+          "options": "Pros",
+          "required": "yes",
+          "default": "",
+          "notes": ""
+        },
+        {
+          "name": "plan_code",
+          "type": "singleSelect",
+          "options": "starter, pro, elite, payg_5, payg_10",
+          "required": "",
+          "default": "",
+          "notes": ""
+        },
+        {
+          "name": "plan_name",
+          "type": "singleLineText",
+          "options": "",
+          "required": "",
+          "default": "",
+          "notes": ""
+        },
+        {
+          "name": "stripe_customer_id",
+          "type": "singleLineText",
+          "options": "",
+          "required": "",
+          "default": "",
+          "notes": ""
+        },
+        {
+          "name": "stripe_subscription_id",
+          "type": "singleLineText",
+          "options": "",
+          "required": "",
+          "default": "",
+          "notes": ""
+        },
+        {
+          "name": "stripe_price_id",
+          "type": "singleLineText",
+          "options": "",
+          "required": "",
+          "default": "",
+          "notes": ""
+        },
+        {
+          "name": "stripe_checkout_session_id",
+          "type": "singleLineText",
+          "options": "",
+          "required": "",
+          "default": "",
+          "notes": ""
+        },
+        {
+          "name": "status",
+          "type": "singleSelect",
+          "options": "trialing, active, past_due, canceled, unpaid, incomplete, incomplete_expired, paused",
+          "required": "",
+          "default": "",
+          "notes": ""
+        },
+        {
+          "name": "monthly_price_cents",
+          "type": "number",
+          "options": "",
+          "required": "",
+          "default": "0",
+          "notes": ""
+        },
+        {
+          "name": "included_lead_credits",
+          "type": "number",
+          "options": "",
+          "required": "",
+          "default": "0",
+          "notes": ""
+        },
+        {
+          "name": "lead_credits_remaining",
+          "type": "number",
+          "options": "",
+          "required": "",
+          "default": "0",
+          "notes": ""
+        },
+        {
+          "name": "trial_start",
+          "type": "dateTime",
+          "options": "",
+          "required": "",
+          "default": "",
+          "notes": ""
+        },
+        {
+          "name": "trial_end",
+          "type": "dateTime",
+          "options": "",
+          "required": "",
+          "default": "",
+          "notes": ""
+        },
+        {
+          "name": "current_period_start",
+          "type": "dateTime",
+          "options": "",
+          "required": "",
+          "default": "",
+          "notes": ""
+        },
+        {
+          "name": "current_period_end",
+          "type": "dateTime",
+          "options": "",
+          "required": "",
+          "default": "",
+          "notes": ""
+        },
+        {
+          "name": "cancel_at_period_end",
+          "type": "checkbox",
+          "options": "",
+          "required": "",
+          "default": "false",
+          "notes": ""
+        },
+        {
+          "name": "canceled_at",
+          "type": "dateTime",
+          "options": "",
+          "required": "",
+          "default": "",
+          "notes": ""
+        },
+        {
+          "name": "started_at",
+          "type": "dateTime",
+          "options": "",
+          "required": "",
+          "default": "",
+          "notes": ""
+        },
+        {
+          "name": "updated_at",
+          "type": "dateTime",
+          "options": "",
+          "required": "",
+          "default": "",
+          "notes": ""
+        },
+        {
+          "name": "last_invoice_id",
+          "type": "singleLineText",
+          "options": "",
+          "required": "",
+          "default": "",
+          "notes": ""
+        },
+        {
+          "name": "last_payment_status",
+          "type": "singleSelect",
+          "options": "paid, failed, open, none",
+          "required": "",
+          "default": "none",
+          "notes": ""
+        },
+        {
+          "name": "dunning_attempts",
+          "type": "number",
+          "options": "",
+          "required": "",
+          "default": "0",
+          "notes": ""
+        }
+      ]
+    },
+    {
+      "name": "Reviews",
+      "primary_field": "review_id",
+      "description": "Homeowner reviews of pros (optional layer).",
+      "fields": [
+        {
+          "name": "review_id",
+          "type": "singleLineText",
+          "options": "",
+          "required": "yes",
+          "default": "",
+          "notes": "Primary field. REV-..."
+        },
+        {
+          "name": "order",
+          "type": "multipleRecordLinks",
+          "options": "Orders",
+          "required": "",
+          "default": "",
+          "notes": "Link to Orders."
+        },
+        {
+          "name": "pro",
+          "type": "multipleRecordLinks",
+          "options": "Pros",
+          "required": "yes",
+          "default": "",
+          "notes": "Link to Pros."
+        },
+        {
+          "name": "homeowner_name",
+          "type": "singleLineText",
+          "options": "",
+          "required": "",
+          "default": "",
+          "notes": "Display name or initials."
+        },
+        {
+          "name": "rating",
+          "type": "number",
+          "options": "",
+          "required": "yes",
+          "default": "",
+          "notes": "1-5 integer."
+        },
+        {
+          "name": "title",
+          "type": "singleLineText",
+          "options": "",
+          "required": "",
+          "default": "",
+          "notes": ""
+        },
+        {
+          "name": "body",
+          "type": "multilineText",
+          "options": "",
+          "required": "",
+          "default": "",
+          "notes": ""
+        },
+        {
+          "name": "status",
+          "type": "singleSelect",
+          "options": "pending, approved, rejected, hidden",
+          "required": "yes",
+          "default": "pending",
+          "notes": ""
+        },
+        {
+          "name": "verified_request",
+          "type": "checkbox",
+          "options": "",
+          "required": "",
+          "default": "true",
+          "notes": "True if tied to a real Order record."
+        },
+        {
+          "name": "source",
+          "type": "singleSelect",
+          "options": "email, sms, form, import",
+          "required": "",
+          "default": "email",
+          "notes": ""
+        },
+        {
+          "name": "published_at",
+          "type": "dateTime",
+          "options": "",
+          "required": "",
+          "default": "",
+          "notes": ""
+        },
+        {
+          "name": "created_at",
+          "type": "dateTime",
+          "options": "",
+          "required": "",
+          "default": "",
+          "notes": ""
+        },
+        {
+          "name": "pro_response",
+          "type": "multilineText",
+          "options": "",
+          "required": "",
+          "default": "",
+          "notes": ""
+        },
+        {
+          "name": "pro_response_at",
+          "type": "dateTime",
+          "options": "",
+          "required": "",
+          "default": "",
+          "notes": ""
+        },
+        {
+          "name": "moderation_notes",
+          "type": "multilineText",
+          "options": "",
+          "required": "",
+          "default": "",
+          "notes": ""
+        }
+      ]
+    },
+    {
+      "name": "Events",
+      "primary_field": "event_id",
+      "description": "Append-only audit log for orders, claims and billing webhooks.",
+      "fields": [
+        {
+          "name": "event_id",
+          "type": "singleLineText",
+          "options": "",
+          "required": "yes",
+          "default": "",
+          "notes": "Primary field. evt_..."
+        },
+        {
+          "name": "event_type",
+          "type": "singleSelect",
+          "options": "order_created, order_validated, order_rejected, matched, assignment_created, pro_notified, pro_notify_failed, claim_link_viewed, lead_claimed, claim_rejected, claim_expired, escalated, fallback_triggered, homeowner_notified, homeowner_confirmed_contact, status_changed, review_requested, review_submitted, lead_charged, charge_failed, subscription_checkout_completed, subscription_updated, subscription_deleted, invoice_payment_failed, payment_intent_succeeded, error",
+          "required": "yes",
+          "default": "",
+          "notes": ""
+        },
+        {
+          "name": "order",
+          "type": "multipleRecordLinks",
+          "options": "Orders",
+          "required": "",
+          "default": "",
+          "notes": ""
+        },
+        {
+          "name": "pro",
+          "type": "multipleRecordLinks",
+          "options": "Pros",
+          "required": "",
+          "default": "",
+          "notes": ""
+        },
+        {
+          "name": "assignment",
+          "type": "multipleRecordLinks",
+          "options": "Assignments",
+          "required": "",
+          "default": "",
+          "notes": ""
+        },
+        {
+          "name": "actor",
+          "type": "singleSelect",
+          "options": "system, homeowner, pro, stripe, twilio, admin",
+          "required": "",
+          "default": "system",
+          "notes": ""
+        },
+        {
+          "name": "idempotency_key",
+          "type": "singleLineText",
+          "options": "",
+          "required": "",
+          "default": "",
+          "notes": "Unique key for webhooks/claims; check before processing."
+        },
+        {
+          "name": "payload_json",
+          "type": "multilineText",
+          "options": "",
+          "required": "",
+          "default": "",
+          "notes": "JSON blob of event details."
+        },
+        {
+          "name": "created_at",
+          "type": "dateTime",
+          "options": "",
+          "required": "yes",
+          "default": "",
+          "notes": ""
+        }
+      ]
+    }
+  ]
+}

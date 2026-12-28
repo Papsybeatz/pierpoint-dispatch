@@ -1,0 +1,160 @@
+Table,Field,Type,Options / Link,Required,Default,Notes
+Orders,order_id,singleLineText,,yes,,Primary field. Format ORD-YYYYMMDD-XXXX.
+Orders,created_at,dateTime,,yes,,ISO 8601 UTC.
+Orders,updated_at,dateTime,,yes,,
+Orders,status,singleSelect,"new, matched, claimed, contacted, closed_won, closed_lost, expired, cancelled",yes,new,State machine; see blueprint section c.
+Orders,trade,singleSelect,"Foundation repair, Basement waterproofing, Crawl space, Concrete leveling, Plumbing, HVAC, Electrical, Handyman, Other",yes,,Homeowner trade/category. Default Foundation repair.
+Orders,service,singleLineText,,,,Hidden form field synced from trade; kept for backward compatibility.
+Orders,problem_description,multilineText,,yes,,
+Orders,urgency,singleSelect,"emergency, 48h, this_week, flexible",yes,,
+Orders,address,singleLineText,,yes,,Property street address.
+Orders,city,singleLineText,,yes,,
+Orders,state,singleLineText,,yes,KS,
+Orders,zip,singleLineText,,yes,,5-digit ZIP; used for matching.
+Orders,name,singleLineText,,yes,,
+Orders,phone,singleLineText,,yes,,
+Orders,email,email,,,,Optional unless preferred_contact=email.
+Orders,preferred_contact,singleSelect,"phone_call, text, email",yes,phone_call,
+Orders,budget_range,singleSelect,"under_1000, 1000_3000, 3000_7000, 7000_15000, 15000_plus, not_sure",,,Optional; blank allowed.
+Orders,photo_name,singleLineText,,,,Filename if a photo was selected; photos are texted/emailed separately.
+Orders,consent_tcpa,checkbox,,yes,,Must be true to route.
+Orders,consent_text_version,singleLineText,,,marketplace-v1,Version of consent language shown.
+Orders,source_page,singleLineText,,,,Hidden form field; page file name.
+Orders,source_url,url,,,,Full URL including UTMs.
+Orders,utm_source,singleLineText,,,,
+Orders,utm_medium,singleLineText,,,,
+Orders,utm_campaign,singleLineText,,,,
+Orders,ip_hash,singleLineText,,,,Salted SHA-256 prefix; never store raw IP.
+Orders,user_agent,singleLineText,,,,
+Orders,matched_at,dateTime,,,,
+Orders,claimed_at,dateTime,,,,First claim time.
+Orders,contacted_at,dateTime,,,,Set when a pro marks contacted or homeowner confirms.
+Orders,closed_at,dateTime,,,,
+Orders,claim_deadline,dateTime,,,,Current wave deadline (intake + 15 min).
+Orders,claim_count,number,,,0,Number of pros who claimed (max 3).
+Orders,max_claims,number,,,3,
+Orders,assigned_pro_count,number,,,0,Offers created in current/initial wave.
+Orders,escalation_wave,number,,,0,"0=new, 1=first fan-out, 2/3=escalations."
+Orders,next_action_at,dateTime,,,,Next SLA timer deadline.
+Orders,fallback_notified_at,dateTime,,,,Set when no pro matched and ops was alerted.
+Orders,lead_fee_cents,number,,,0,Internal transfer value per claim in cents.
+Orders,billing_status,singleSelect,"not_billable, pending, invoiced, paid, waived, failed",,not_billable,
+Orders,stripe_invoice_id,singleLineText,,,,
+Orders,notes,multilineText,,,,
+Pros,pro_id,singleLineText,,yes,,Primary field. Format PRO-0001.
+Pros,company_name,singleLineText,,yes,,
+Pros,contact_name,singleLineText,,,,
+Pros,phone,singleLineText,,yes,,"E.164 recommended, e.g. +13165550100; receives lead SMS."
+Pros,email,email,,yes,,
+Pros,website,url,,,,
+Pros,city,singleLineText,,,,
+Pros,state,singleLineText,,,KS,
+Pros,base_zip,singleLineText,,,,Primary ZIP centroid for radius checks.
+Pros,zip_codes_csv,singleLineText,,,,"Comma-separated ZIPs the pro covers, e.g. 67208,67206,67218."
+Pros,service_radius_miles,number,,,0,Radius around base_zip; 0 disables radius matching.
+Pros,trades,multipleSelects,"Foundation repair, Basement waterproofing, Crawl space, Concrete leveling, Plumbing, HVAC, Electrical, Handyman, Other",yes,,Trades this pro accepts.
+Pros,tier,singleSelect,"Starter, Pro, Elite, PayAsYouGo",,Starter,
+Pros,status,singleSelect,"pending, active, paused, suspended, cancelled",yes,pending,Only active pros are matched.
+Pros,licensed_attested,checkbox,,yes,,Self-attestation; platform does not verify.
+Pros,insured_attested,checkbox,,yes,,Self-attestation; platform does not verify.
+Pros,authorized_attested,checkbox,,yes,,Authorized to work in Kansas; self-attestation.
+Pros,terms_accepted,checkbox,,yes,,
+Pros,terms_version,singleLineText,,,2026-12-26,
+Pros,attestation_date,dateTime,,,,
+Pros,no_guarantee_ack,checkbox,,yes,,Acknowledges no guarantee of leads/work and up to 3 pros per request.
+Pros,stripe_customer_id,singleLineText,,,,cus_... from Stripe.
+Pros,stripe_subscription_id,singleLineText,,,,sub_... from Stripe.
+Pros,stripe_price_id,singleLineText,,,,price_... currently active.
+Pros,subscription_status,singleSelect,"none, trialing, active, past_due, canceled, unpaid, incomplete, paused",,none,
+Pros,plan_name,singleLineText,,,,Starter / Pro / Elite / Pay-as-you-go.
+Pros,plan_started_at,dateTime,,,,
+Pros,trial_ends_at,dateTime,,,,
+Pros,current_period_end,dateTime,,,,
+Pros,cancel_at_period_end,checkbox,,,false,
+Pros,monthly_price_cents,number,,,0,
+Pros,included_lead_credits,number,,,0,"Credits included per billing period (Starter 2, Pro 5, Elite 10)."
+Pros,lead_credits_remaining,number,,,0,Decremented on claim; topped up by credit packs or monthly reset.
+Pros,overage_lead_fee_cents,number,,,0,Flat fee per claimed lead beyond credits.
+Pros,monthly_lead_cap,number,,,0,0 = no monthly cap.
+Pros,daily_lead_cap,number,,,0,Max open claims/assignments; 0 = no daily cap.
+Pros,open_lead_count,number,,,0,Claims currently open; reset when closed.
+Pros,leads_this_month,number,,,0,Claims in current billing period; reset on invoice.paid / period start.
+Pros,last_lead_at,dateTime,,,,Used for fair rotation.
+Pros,rating_avg,number,,,0,0-5; computed from approved Reviews.
+Pros,review_count,number,,,0,
+Pros,acceptance_rate,number,,,0,"0-1; claimed/offered, computed from Assignments."
+Pros,sms_opt_in,checkbox,,,true,
+Pros,emergency_available,checkbox,,,false,Boosted for emergency requests.
+Pros,dunning_attempts,number,,,0,
+Pros,notes,multilineText,,,,
+Pros,created_at,dateTime,,,,
+Pros,updated_at,dateTime,,,,
+Assignments,assignment_id,singleLineText,,yes,,Primary field. ASG-...
+Assignments,order,multipleRecordLinks,Orders,yes,,Link to Orders (single link).
+Assignments,pro,multipleRecordLinks,Pros,yes,,Link to Pros (single link).
+Assignments,status,singleSelect,"offered, viewed, claimed, declined, expired, revoked",yes,offered,
+Assignments,rank,number,,,,1-3 within the wave.
+Assignments,wave,number,,,1,Fan-out wave number.
+Assignments,claim_token,singleLineText,,yes,,Random UUID; lookup key for /api/claim.
+Assignments,claim_url,url,,yes,,
+Assignments,notified_at,dateTime,,,,
+Assignments,notification_channel,singleSelect,"sms, email, none",,sms,
+Assignments,claim_deadline,dateTime,,yes,,
+Assignments,viewed_at,dateTime,,,,
+Assignments,claimed_at,dateTime,,,,
+Assignments,reminder_sent_at,dateTime,,,,
+Assignments,outcome,singleSelect,"pending, won, lost, no_response",,pending,
+Assignments,lead_fee_cents,number,,,0,
+Assignments,billing_status,singleSelect,"pending, invoiced, paid, waived, failed, credit",,pending,
+Assignments,billing_method,singleSelect,"subscription_included, subscription_overage, credit_pack, none",,none,
+Assignments,stripe_invoice_item_id,singleLineText,,,,
+Assignments,stripe_usage_record_id,singleLineText,,,,
+Assignments,created_at,dateTime,,,,
+Assignments,updated_at,dateTime,,,,
+Subscriptions,subscription_id,singleLineText,,yes,,Primary field. sub_... or SUB-...
+Subscriptions,pro,multipleRecordLinks,Pros,yes,,
+Subscriptions,plan_code,singleSelect,"starter, pro, elite, payg_5, payg_10",,,
+Subscriptions,plan_name,singleLineText,,,,
+Subscriptions,stripe_customer_id,singleLineText,,,,
+Subscriptions,stripe_subscription_id,singleLineText,,,,
+Subscriptions,stripe_price_id,singleLineText,,,,
+Subscriptions,stripe_checkout_session_id,singleLineText,,,,
+Subscriptions,status,singleSelect,"trialing, active, past_due, canceled, unpaid, incomplete, incomplete_expired, paused",,,
+Subscriptions,monthly_price_cents,number,,,0,
+Subscriptions,included_lead_credits,number,,,0,
+Subscriptions,lead_credits_remaining,number,,,0,
+Subscriptions,trial_start,dateTime,,,,
+Subscriptions,trial_end,dateTime,,,,
+Subscriptions,current_period_start,dateTime,,,,
+Subscriptions,current_period_end,dateTime,,,,
+Subscriptions,cancel_at_period_end,checkbox,,,false,
+Subscriptions,canceled_at,dateTime,,,,
+Subscriptions,started_at,dateTime,,,,
+Subscriptions,updated_at,dateTime,,,,
+Subscriptions,last_invoice_id,singleLineText,,,,
+Subscriptions,last_payment_status,singleSelect,"paid, failed, open, none",,none,
+Subscriptions,dunning_attempts,number,,,0,
+Reviews,review_id,singleLineText,,yes,,Primary field. REV-...
+Reviews,order,multipleRecordLinks,Orders,,,Link to Orders.
+Reviews,pro,multipleRecordLinks,Pros,yes,,Link to Pros.
+Reviews,homeowner_name,singleLineText,,,,Display name or initials.
+Reviews,rating,number,,yes,,1-5 integer.
+Reviews,title,singleLineText,,,,
+Reviews,body,multilineText,,,,
+Reviews,status,singleSelect,"pending, approved, rejected, hidden",yes,pending,
+Reviews,verified_request,checkbox,,,true,True if tied to a real Order record.
+Reviews,source,singleSelect,"email, sms, form, import",,email,
+Reviews,published_at,dateTime,,,,
+Reviews,created_at,dateTime,,,,
+Reviews,pro_response,multilineText,,,,
+Reviews,pro_response_at,dateTime,,,,
+Reviews,moderation_notes,multilineText,,,,
+Events,event_id,singleLineText,,yes,,Primary field. evt_...
+Events,event_type,singleSelect,"order_created, order_validated, order_rejected, matched, assignment_created, pro_notified, pro_notify_failed, claim_link_viewed, lead_claimed, claim_rejected, claim_expired, escalated, fallback_triggered, homeowner_notified, homeowner_confirmed_contact, status_changed, review_requested, review_submitted, lead_charged, charge_failed, subscription_checkout_completed, subscription_updated, subscription_deleted, invoice_payment_failed, payment_intent_succeeded, error",yes,,
+Events,order,multipleRecordLinks,Orders,,,
+Events,pro,multipleRecordLinks,Pros,,,
+Events,assignment,multipleRecordLinks,Assignments,,,
+Events,actor,singleSelect,"system, homeowner, pro, stripe, twilio, admin",,system,
+Events,idempotency_key,singleLineText,,,,Unique key for webhooks/claims; check before processing.
+Events,payload_json,multilineText,,,,JSON blob of event details.
+Events,created_at,dateTime,,yes,,

@@ -1,0 +1,279 @@
+{
+  "name": "Wichita Lead Marketplace \u2014 Stripe Webhook \u2192 Update Subscription Status",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "stripe-webhook",
+        "responseMode": "responseNode",
+        "options": {
+          "rawBody": true
+        }
+      },
+      "id": "stripe-webhook",
+      "name": "Stripe Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -800,
+        0
+      ],
+      "webhookId": "wichita-stripe-webhook"
+    },
+    {
+      "parameters": {
+        "jsCode": "// NOTE: Verify the Stripe signature at your edge (Cloudflare Worker) or in a Code node\n// with the raw request body before trusting this event. This workflow maps the event\n// to Airtable updates after verification.\nconst raw = $input.first().json.body || $input.first().json;\nconst event = typeof raw === 'string' ? JSON.parse(raw) : raw;\nconst obj = (event.data && event.data.object) || {};\nconst type = event.type;\nconst customer = typeof obj.customer === 'string' ? obj.customer : (obj.customer && obj.customer.id) || '';\nconst meta = obj.metadata || {};\nconst email = (obj.customer_details && obj.customer_details.email) || obj.customer_email || '';\nconst subId = typeof obj.subscription === 'string' ? obj.subscription : (obj.subscription && obj.subscription.id) || (type.startsWith('customer.subscription') ? obj.id : '');\nconst priceId = (obj.items && obj.items.data && obj.items.data[0] && obj.items.data[0].price && obj.items.data[0].price.id) || '';\nlet action = { kind: 'ignore' };\nif (type === 'checkout.session.completed') {\n  if (obj.mode === 'subscription') {\n    action = { kind: 'subscription', status: 'active', plan: meta.plan_code || 'starter' };\n  } else {\n    const credits = Number(meta.credits || (obj.amount_total === 25000 ? 5 : obj.amount_total === 45000 ? 10 : 0));\n    action = { kind: 'credits', credits };\n  }\n} else if (type === 'customer.subscription.updated') {\n  action = { kind: 'subscription', status: String(obj.status || 'active').toLowerCase(), plan: meta.plan_code || 'starter', price_id: priceId, cancel_at_period_end: Boolean(obj.cancel_at_period_end), current_period_end: obj.current_period_end ? new Date(obj.current_period_end * 1000).toISOString() : '' };\n} else if (type === 'customer.subscription.deleted') {\n  action = { kind: 'subscription', status: 'canceled', plan: meta.plan_code || 'starter' };\n} else if (type === 'invoice.payment_failed') {\n  action = { kind: 'subscription', status: 'past_due', plan: meta.plan_code || '' };\n} else if (type === 'payment_intent.succeeded') {\n  const credits = Number(meta.credits || (obj.amount_received === 25000 ? 5 : obj.amount_received === 45000 ? 10 : 0));\n  if (meta.kind === 'credit_pack' || credits > 0) action = { kind: 'credits', credits };\n}\nreturn [{ json: {\n  stripe_event_id: event.id,\n  event_type: type,\n  customer_id: customer,\n  email,\n  pro_record_id: meta.pro_id || obj.client_reference_id || '',\n  subscription_id: subId,\n  action\n} }];"
+      },
+      "id": "map-stripe-event",
+      "name": "Map Stripe Event",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -560,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.action.kind }}",
+                    "rightValue": "subscription",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "outputKey": "subscription"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.action.kind }}",
+                    "rightValue": "credits",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "outputKey": "credits"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      },
+      "id": "switch-event-type",
+      "name": "Switch Event Type",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3,
+      "position": [
+        -320,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.airtable.com/v0/{{ $env.AIRTABLE_BASE_ID }}/{{ encodeURIComponent($env.AIRTABLE_PROS_TABLE || 'Pros') }}",
+        "authentication": "none",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.AIRTABLE_TOKEN }}"
+            }
+          ]
+        },
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "filterByFormula",
+              "value": "={{ $json.pro_record_id ? \"RECORD_ID()='\" + $json.pro_record_id + \"'\" : ($json.customer_id ? \"{stripe_customer_id}='\" + $json.customer_id + \"'\" : \"LOWER({email})='\" + String($json.email || '').toLowerCase() + \"'\") }}"
+            },
+            {
+              "name": "maxRecords",
+              "value": "1"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "airtable-find-pro",
+      "name": "Airtable: Find Pro",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -60,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const found = $input.first().json.records || [];\nconst ctx = $('Map Stripe Event').first().json;\nif (!found.length) return [{ json: { skip: true, reason: 'pro_not_found', ctx } }];\nconst pro = found[0];\nconst f = pro.fields || {};\nconst now = new Date().toISOString();\nconst patch = { updated_at: now };\nconst a = ctx.action || {};\nif (a.kind === 'credits') {\n  patch.lead_credits_remaining = Number(f.lead_credits_remaining || 0) + Number(a.credits || 0);\n  patch.status = 'active';\n  patch.subscription_status = f.subscription_status || 'none';\n} else if (a.kind === 'subscription') {\n  const plans = { starter: { name: 'Starter', price: 14900, credits: 2, overage: 6500 }, pro: { name: 'Pro', price: 24900, credits: 5, overage: 5500 }, elite: { name: 'Elite', price: 39900, credits: 10, overage: 4500 } };\n  const p = plans[a.plan] || plans.starter;\n  patch.subscription_status = a.status;\n  patch.plan_name = p.name;\n  patch.tier = p.name;\n  patch.monthly_price_cents = p.price;\n  patch.included_lead_credits = p.credits;\n  patch.overage_lead_fee_cents = p.overage;\n  patch.status = ['active', 'trialing'].includes(a.status) ? 'active' : 'paused';\n  if (a.cancel_at_period_end !== undefined) patch.cancel_at_period_end = a.cancel_at_period_end;\n  if (a.current_period_end) patch.current_period_end = a.current_period_end;\n  if (a.status === 'canceled') patch.cancel_at_period_end = false;\n} else {\n  return [{ json: { skip: true, reason: 'ignored_event', ctx } }];\n}\nreturn [{ json: { pro_record_id: pro.id, fields: patch, ctx } }];"
+      },
+      "id": "prepare-airtable-update",
+      "name": "Prepare Airtable Update",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        180,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "=https://api.airtable.com/v0/{{ $env.AIRTABLE_BASE_ID }}/{{ encodeURIComponent($env.AIRTABLE_PROS_TABLE || 'Pros') }}/{{ $json.pro_record_id }}",
+        "authentication": "none",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.AIRTABLE_TOKEN }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ fields: $json.fields }) }}",
+        "options": {}
+      },
+      "id": "airtable-update-pro",
+      "name": "Airtable: Update Pro",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        420,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true, received: true, event_type: $('Map Stripe Event').first().json.event_type }) }}",
+        "options": {}
+      },
+      "id": "respond-to-webhook",
+      "name": "Respond to Webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        660,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Stripe Webhook": {
+      "main": [
+        [
+          {
+            "node": "Map Stripe Event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Map Stripe Event": {
+      "main": [
+        [
+          {
+            "node": "Switch Event Type",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch Event Type": {
+      "main": [
+        [
+          {
+            "node": "Airtable: Find Pro",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Airtable: Find Pro": {
+      "main": [
+        [
+          {
+            "node": "Prepare Airtable Update",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Airtable Update": {
+      "main": [
+        [
+          {
+            "node": "Airtable: Update Pro",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Airtable: Update Pro": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveExecutionProgress": true,
+    "saveManualExecutions": true
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [
+    {
+      "name": "wichita-lead-marketplace"
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+name = "pierpoint-dispatch-api"
+main = "intake.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+SITE_DOMAIN = "pierpointdispatch.com"
+ADMIN_EMAIL = "hello@pierpointdispatch.com"
+CLAIM_WINDOW_MIN_EMERGENCY = "15"
+CLAIM_WINDOW_MIN_STANDARD = "60"
+
+# Secrets (set with `wrangler secret put <NAME>`):
+# AIRTABLE_TOKEN, AIRTABLE_BASE_ID, TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN,
+# TWILIO_FROM, STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, RESEND_API_KEY

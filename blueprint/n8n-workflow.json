@@ -1,0 +1,522 @@
+{
+  "name": "Wichita Lead Marketplace \u2014 Intake, Match, SMS, Claim Wait, Notify",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "intake",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "intake-webhook",
+      "name": "Intake Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -1000,
+        0
+      ],
+      "webhookId": "wichita-intake-webhook"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Validate and normalize the intake payload. Replace env names if you changed them.\nconst raw = $input.first().json.body || $input.first().json;\nconst body = typeof raw === 'string' ? JSON.parse(raw) : raw;\n\nif (body._gotcha || body.website) {\n  return [{ json: { spam: true } }];\n}\n\nconst TRADES = ['Foundation repair','Basement waterproofing','Crawl space','Concrete leveling','Plumbing','HVAC','Electrical','Handyman','Other'];\nconst URG = ['emergency','48h','this_week','flexible'];\nconst CONTACT = ['phone_call','text','email'];\nconst errors = [];\nconst order = {\n  trade: body.trade,\n  service: body.service || body.trade,\n  problem_description: String(body.problem_description || body.message || '').trim(),\n  urgency: body.urgency,\n  address: String(body.address || '').trim(),\n  city: String(body.city || '').trim(),\n  state: String(body.state || 'KS').trim().toUpperCase(),\n  zip: String(body.zip || '').trim(),\n  name: String(body.name || '').trim(),\n  phone: String(body.phone || '').trim(),\n  email: String(body.email || '').trim(),\n  preferred_contact: body.preferred_contact,\n  budget_range: body.budget_range || '',\n  photo_name: body.photo_name || '',\n  consent_tcpa: body.consent === 'yes' || body.consent === true || body.consent === 'on',\n  consent_text_version: body.form_version || 'marketplace-v1',\n  source_page: body.source_page || '',\n  source_url: body.source_url || '',\n  utm_source: body.utm_source || '',\n  utm_medium: body.utm_medium || '',\n  utm_campaign: body.utm_campaign || ''\n};\nif (!TRADES.includes(order.trade)) errors.push('trade');\nif (order.problem_description.length < 5) errors.push('problem_description');\nif (!URG.includes(order.urgency)) errors.push('urgency');\nif (order.address.length < 4) errors.push('address');\nif (order.city.length < 2) errors.push('city');\nif (!/^\\d{5}$/.test(order.zip)) errors.push('zip');\nif (order.name.length < 2) errors.push('name');\nif (order.phone.replace(/\\D/g, '').length < 10) errors.push('phone');\nif (!CONTACT.includes(order.preferred_contact)) errors.push('preferred_contact');\nif (order.preferred_contact === 'email' && !order.email) errors.push('email');\nif (!order.consent_tcpa) errors.push('consent');\nif (errors.length) {\n  throw new Error('Validation failed: ' + errors.join(', '));\n}\nconst now = new Date();\nconst orderId = 'ORD-' + now.toISOString().slice(0,10).replace(/-/g,'') + '-' + Math.random().toString(36).slice(2,6).toUpperCase();\nconst fields = {\n  order_id: orderId,\n  created_at: now.toISOString(),\n  updated_at: now.toISOString(),\n  status: 'new',\n  trade: order.trade,\n  service: order.service,\n  problem_description: order.problem_description,\n  urgency: order.urgency,\n  address: order.address,\n  city: order.city,\n  state: order.state,\n  zip: order.zip,\n  name: order.name,\n  phone: order.phone,\n  email: order.email,\n  preferred_contact: order.preferred_contact,\n  budget_range: order.budget_range,\n  photo_name: order.photo_name,\n  consent_tcpa: true,\n  consent_text_version: order.consent_text_version,\n  source_page: order.source_page,\n  source_url: order.source_url,\n  utm_source: order.utm_source,\n  utm_medium: order.utm_medium,\n  utm_campaign: order.utm_campaign,\n  claim_count: 0,\n  max_claims: 3,\n  assigned_pro_count: 0,\n  escalation_wave: 0,\n  billing_status: 'not_billable'\n};\nreturn [{ json: { order, order_id: orderId, airtable_fields: fields } }];"
+      },
+      "id": "validate-and-normalize",
+      "name": "Validate & Normalize",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -780,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.airtable.com/v0/{{ $env.AIRTABLE_BASE_ID }}/{{ encodeURIComponent($env.AIRTABLE_ORDERS_TABLE || 'Orders') }}",
+        "authentication": "none",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.AIRTABLE_TOKEN }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ fields: $json.airtable_fields }) }}",
+        "options": {}
+      },
+      "id": "airtable-create-order",
+      "name": "Airtable: Create Order",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -560,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const created = $input.first().json;\nconst ctx = $('Validate & Normalize').first().json;\nconst orderRecordId = created.id;\nif (!orderRecordId) throw new Error('Airtable did not return a record id');\nreturn [{ json: { order_record_id: orderRecordId, order: ctx.order, order_id: ctx.order_id } }];"
+      },
+      "id": "prepare-matching",
+      "name": "Prepare Matching",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -340,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.airtable.com/v0/{{ $env.AIRTABLE_BASE_ID }}/{{ encodeURIComponent($env.AIRTABLE_PROS_TABLE || 'Pros') }}",
+        "authentication": "none",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.AIRTABLE_TOKEN }}"
+            }
+          ]
+        },
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "filterByFormula",
+              "value": "{status}='active'"
+            },
+            {
+              "name": "maxRecords",
+              "value": "200"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "airtable-list-pros",
+      "name": "Airtable: List Pros",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -120,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const pros = ($input.first().json.records || []);\nconst ctx = $('Prepare Matching').first().json;\nconst order = ctx.order;\nconst TRADE_MAP = { 'Elite': 3, 'Pro': 2, 'Starter': 1, 'PayAsYouGo': 0 };\nconst ZIP_COORDS = {\n  '67002':[37.6945,-97.1356],'67037':[37.5456,-97.2689],'67042':[37.8172,-96.8623],\n  '67052':[37.6575,-97.5614],'67060':[37.5645,-97.3525],'67101':[37.7747,-97.4689],\n  '67147':[37.8347,-97.3725],'67202':[37.6860,-97.3350],'67203':[37.7000,-97.3600],\n  '67204':[37.7600,-97.3600],'67205':[37.7500,-97.4300],'67206':[37.7000,-97.2300],\n  '67207':[37.6700,-97.2300],'67208':[37.7000,-97.2900],'67209':[37.6700,-97.3900],\n  '67210':[37.6300,-97.2800],'67211':[37.6700,-97.3200],'67212':[37.7000,-97.4400],\n  '67213':[37.6700,-97.3600],'67214':[37.7000,-97.3200],'67215':[37.6300,-97.4200],\n  '67216':[37.6200,-97.3200],'67217':[37.6300,-97.3600],'67218':[37.6800,-97.2700],\n  '67219':[37.7800,-97.3200],'67220':[37.7500,-97.2800],'67226':[37.7500,-97.2300],\n  '67230':[37.6800,-97.1600],'67235':[37.6600,-97.4800]\n};\nfunction haversine(a,b){\n  const R=3958.8, toRad=d=>d*Math.PI/180;\n  const dLat=toRad(b[0]-a[0]), dLon=toRad(b[1]-a[1]);\n  const h=Math.sin(dLat/2)**2+Math.cos(toRad(a[0]))*Math.cos(toRad(b[0]))*Math.sin(dLon/2)**2;\n  return 2*R*Math.asin(Math.sqrt(h));\n}\nfunction coversZip(f){\n  const zips = String(f.zip_codes_csv || '').split(/[,\\s]+/).filter(Boolean);\n  if (zips.includes(order.zip)) return true;\n  const base = String(f.base_zip || zips[0] || '');\n  const a = ZIP_COORDS[order.zip], b = ZIP_COORDS[base], radius = Number(f.service_radius_miles || 0);\n  if (a && b && radius > 0 && haversine(a,b) <= radius) return true;\n  if (zips.length === 0 && f.city && order.city) return String(f.city).toLowerCase() === String(order.city).toLowerCase();\n  return false;\n}\nfunction eligible(f){\n  const status = String(f.subscription_status || '').toLowerCase();\n  const credits = Number(f.lead_credits_remaining || 0);\n  if (!(['active','trialing'].includes(status) || credits > 0)) return false;\n  const dailyCap = Number(f.daily_lead_cap || 0), monthlyCap = Number(f.monthly_lead_cap || 0);\n  if (dailyCap > 0 && Number(f.open_lead_count || 0) >= dailyCap) return false;\n  if (monthlyCap > 0 && Number(f.leads_this_month || 0) >= monthlyCap) return false;\n  return true;\n}\nfunction coversTrade(f){\n  const trades = Array.isArray(f.trades) ? f.trades : String(f.trades || '').split(',');\n  const list = trades.map(t => String(t).trim().toLowerCase());\n  return list.includes(String(order.trade).toLowerCase()) || (list.includes('other') && order.trade === 'Other');\n}\nfunction score(f){\n  const tier = TRADE_MAP[f.tier] || 0;\n  const rating = Number(f.rating_avg || 0);\n  const open = Number(f.open_lead_count || 0);\n  const last = f.last_lead_at ? Date.parse(f.last_lead_at) : 0;\n  const staleness = last ? Math.min(30, (Date.now() - last) / 86400000) : 30;\n  let s = tier * 100 + rating * 8 + staleness - open * 5;\n  if (order.urgency === 'emergency' && f.emergency_available) s += 50;\n  return s;\n}\nconst picked = pros\n  .filter(p => p.fields && p.fields.status === 'active')\n  .filter(p => coversTrade(p.fields) && eligible(p.fields) && coversZip(p.fields))\n  .map(p => ({ p, s: score(p.fields) }))\n  .sort((a,b) => b.s - a.s)\n  .slice(0,3)\n  .map(x => x.p);\n\nconst crypto = require('crypto');\nconst baseUrl = ($env.CLAIM_BASE_URL || 'https://[DOMAIN]').replace(/\\/+$/,'');\nconst windowMin = Number($env.CLAIM_WINDOW_MINUTES || 15);\nconst now = new Date();\nconst deadline = new Date(now.getTime() + windowMin * 60000).toISOString();\nconst urgencyLabel = { emergency:'EMERGENCY', '48h':'within 48h', this_week:'this week', flexible:'flexible' }[order.urgency];\n\nreturn picked.map((p, i) => {\n  const token = crypto.randomUUID();\n  const claimUrl = baseUrl + '/api/claim?token=' + encodeURIComponent(token);\n  const f = p.fields;\n  const smsBody = `New ${order.trade} lead (${urgencyLabel}) in ${order.city} ${order.zip}. Order ${ctx.order_id}. Claim within ${windowMin} min: ${claimUrl} Reply STOP to opt out.`;\n  return { json: {\n    order_record_id: ctx.order_record_id,\n    order_id: ctx.order_id,\n    pro_record_id: p.id,\n    pro_phone: f.phone,\n    pro_company: f.company_name,\n    claim_url: claimUrl,\n    claim_deadline: deadline,\n    sms_body: smsBody,\n    assignment_fields: {\n      assignment_id: 'ASG-' + Date.now() + '-' + (i+1) + '-' + token.slice(0,4),\n      order: [ctx.order_record_id],\n      pro: [p.id],\n      status: 'offered',\n      rank: i + 1,\n      wave: 1,\n      claim_token: token,\n      claim_url: claimUrl,\n      notified_at: now.toISOString(),\n      notification_channel: 'sms',\n      claim_deadline: deadline,\n      outcome: 'pending',\n      billing_status: 'pending',\n      created_at: now.toISOString(),\n      updated_at: now.toISOString()\n    }\n  }};\n});"
+      },
+      "id": "rank-pros-and-fan-out",
+      "name": "Rank Pros & Fan Out",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        100,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.airtable.com/v0/{{ $env.AIRTABLE_BASE_ID }}/{{ encodeURIComponent($env.AIRTABLE_ASSIGNMENTS_TABLE || 'Assignments') }}",
+        "authentication": "none",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.AIRTABLE_TOKEN }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ fields: $json.assignment_fields }) }}",
+        "options": {}
+      },
+      "id": "airtable-create-assignment",
+      "name": "Airtable: Create Assignment",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        320,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "sms",
+        "operation": "send",
+        "to": "={{ $('Rank Pros & Fan Out').item.json.pro_phone }}",
+        "from": "={{ $env.TWILIO_FROM_NUMBER }}",
+        "message": "={{ $('Rank Pros & Fan Out').item.json.sms_body }}"
+      },
+      "id": "twilio-sms-pro",
+      "name": "Twilio: SMS Pro",
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        540,
+        0
+      ],
+      "credentials": {
+        "twilioApi": {
+          "id": "REPLACE_TWILIO_CREDENTIAL_ID",
+          "name": "Twilio account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "=https://api.airtable.com/v0/{{ $env.AIRTABLE_BASE_ID }}/{{ encodeURIComponent($env.AIRTABLE_ORDERS_TABLE || 'Orders') }}/{{ $('Prepare Matching').first().json.order_record_id }}",
+        "authentication": "none",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.AIRTABLE_TOKEN }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ fields: { status: 'matched', matched_at: new Date().toISOString(), updated_at: new Date().toISOString(), claim_deadline: $('Rank Pros & Fan Out').first().json.claim_deadline, assigned_pro_count: $('Rank Pros & Fan Out').all().length, escalation_wave: 1 } }) }}",
+        "options": {}
+      },
+      "id": "airtable-update-order-matched",
+      "name": "Airtable: Update Order Matched",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        760,
+        0
+      ],
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "amount": 15,
+        "unit": "minutes"
+      },
+      "id": "wait-15-min-claim-window",
+      "name": "Wait 15 min Claim Window",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        980,
+        0
+      ],
+      "webhookId": "wichita-claim-wait"
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.airtable.com/v0/{{ $env.AIRTABLE_BASE_ID }}/{{ encodeURIComponent($env.AIRTABLE_ASSIGNMENTS_TABLE || 'Assignments') }}",
+        "authentication": "none",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.AIRTABLE_TOKEN }}"
+            }
+          ]
+        },
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "filterByFormula",
+              "value": "=FIND(\"{{ $('Prepare Matching').first().json.order_record_id }}\", ARRAYJOIN({order}, \",\"))"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "airtable-list-assignments",
+      "name": "Airtable: List Assignments",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1200,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const assignments = $input.first().json.records || [];\nconst ctx = $('Prepare Matching').first().json;\nconst claimed = assignments.filter(a => a.fields && a.fields.status === 'claimed').length;\nconst offered = assignments.length;\nconst now = new Date();\nconst nextAction = new Date(now.getTime() + 15 * 60000).toISOString();\nconst status = claimed > 0 ? 'claimed' : 'expired';\nconst message = claimed > 0\n  ? `Hi ${String(ctx.order.name).split(/\\s+/)[0] || 'there'}, ${claimed} local pro${claimed > 1 ? 's have' : ' has'} claimed your ${ctx.order.trade} request (${ctx.order_id}) and will contact you by ${String(ctx.order.preferred_contact).replace('_',' ')}. You compare quotes and choose. Reply STOP to opt out.`\n  : `Hi ${String(ctx.order.name).split(/\\s+/)[0] || 'there'}, we are still matching your ${ctx.order.trade} request (${ctx.order_id}) manually and will follow up shortly. Reply STOP to opt out.`;\nreturn [{ json: {\n  order_record_id: ctx.order_record_id,\n  order_id: ctx.order_id,\n  homeowner_phone: ctx.order.phone,\n  status,\n  claimed,\n  offered,\n  next_action_at: nextAction,\n  homeowner_sms: message\n} }];"
+      },
+      "id": "evaluate-claims",
+      "name": "Evaluate Claims",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1420,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "sms",
+        "operation": "send",
+        "to": "={{ $json.homeowner_phone }}",
+        "from": "={{ $env.TWILIO_FROM_NUMBER }}",
+        "message": "={{ $json.homeowner_sms }}"
+      },
+      "id": "twilio-sms-homeowner",
+      "name": "Twilio: SMS Homeowner",
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        1640,
+        0
+      ],
+      "credentials": {
+        "twilioApi": {
+          "id": "REPLACE_TWILIO_CREDENTIAL_ID",
+          "name": "Twilio account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "=https://api.airtable.com/v0/{{ $env.AIRTABLE_BASE_ID }}/{{ encodeURIComponent($env.AIRTABLE_ORDERS_TABLE || 'Orders') }}/{{ $('Evaluate Claims').first().json.order_record_id }}",
+        "authentication": "none",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.AIRTABLE_TOKEN }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ fields: { status: $('Evaluate Claims').first().json.status, claim_count: $('Evaluate Claims').first().json.claimed, updated_at: new Date().toISOString(), next_action_at: $('Evaluate Claims').first().json.next_action_at } }) }}",
+        "options": {}
+      },
+      "id": "airtable-update-order-status",
+      "name": "Airtable: Update Order Status",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1860,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true, order_id: $('Prepare Matching').first().json.order_id, matched_pros: $('Rank Pros & Fan Out').all().length, status: $('Evaluate Claims').first().json.status }) }}",
+        "options": {}
+      },
+      "id": "respond-to-webhook",
+      "name": "Respond to Webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        2080,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Intake Webhook": {
+      "main": [
+        [
+          {
+            "node": "Validate & Normalize",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate & Normalize": {
+      "main": [
+        [
+          {
+            "node": "Airtable: Create Order",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Airtable: Create Order": {
+      "main": [
+        [
+          {
+            "node": "Prepare Matching",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Matching": {
+      "main": [
+        [
+          {
+            "node": "Airtable: List Pros",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Airtable: List Pros": {
+      "main": [
+        [
+          {
+            "node": "Rank Pros & Fan Out",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rank Pros & Fan Out": {
+      "main": [
+        [
+          {
+            "node": "Airtable: Create Assignment",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Airtable: Create Assignment": {
+      "main": [
+        [
+          {
+            "node": "Twilio: SMS Pro",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Twilio: SMS Pro": {
+      "main": [
+        [
+          {
+            "node": "Airtable: Update Order Matched",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Airtable: Update Order Matched": {
+      "main": [
+        [
+          {
+            "node": "Wait 15 min Claim Window",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait 15 min Claim Window": {
+      "main": [
+        [
+          {
+            "node": "Airtable: List Assignments",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Airtable: List Assignments": {
+      "main": [
+        [
+          {
+            "node": "Evaluate Claims",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Evaluate Claims": {
+      "main": [
+        [
+          {
+            "node": "Twilio: SMS Homeowner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Twilio: SMS Homeowner": {
+      "main": [
+        [
+          {
+            "node": "Airtable: Update Order Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Airtable: Update Order Status": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveExecutionProgress": true,
+    "saveManualExecutions": true
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [
+    {
+      "name": "wichita-lead-marketplace"
+    }
+  ]
+}
