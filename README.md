@@ -28,6 +28,10 @@ Field names and select values follow `blueprint/airtable-schema.csv` (`.json` is
 - `Orders.status` gets `unmatched` when no pro matches. The schema does not list it, so Airtable adds the option on first use. Add it yourself if your token may not create options.
 - `order_id`, `created_at` and the other IDs must be writable fields, not autonumber or formula fields.
 
+## Website
+
+`site/vercel.json` forwards `/api/*` on the Vercel site to the Railway service. Change the URL there if the service's domain changes.
+
 ## Routes
 
 ```bash
@@ -52,6 +56,6 @@ Stripe events to subscribe to: `checkout.session.completed`, `customer.subscript
 
 ## Known limits
 
-- `/api/intake` allows 10 requests per IP per 15 minutes and 3 orders per phone number per hour (429 beyond that). Counts are held in memory.
+- `/api/intake` allows 10 requests per visitor per 15 minutes (100 per connecting address, since website traffic arrives through Vercel) and 3 orders per phone number per hour (429 beyond that). Counts are held in memory.
 - Claiming does not decrement `lead_credits_remaining`.
 - The double-claim guard and rate limits are per process; run one replica.

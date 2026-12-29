@@ -1,13 +1,15 @@
 const express = require('express');
 const cors = require('cors');
 const morgan = require('morgan');
+const { clientTag } = require('./client');
 
 const app = express();
 app.disable('x-powered-by');
 
 // Claim tokens are credentials, so they are masked in the request log.
 morgan.token('safe-url', (req) => req.originalUrl.replace(/([?&]t=)[^&]*/g, '$1[redacted]'));
-app.use(morgan(':method :safe-url :status :response-time ms'));
+morgan.token('client', clientTag);
+app.use(morgan(':method :safe-url :status :response-time ms client=:client'));
 app.use('/api', cors());
 
 // Mounted before the JSON parser: signature checks need the raw bytes.
