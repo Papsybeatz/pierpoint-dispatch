@@ -7,6 +7,7 @@ const { logEvent } = require('../events');
 const { sendSms } = require('../sms');
 const { matchPros } = require('../matching');
 const { createLimiter } = require('../ratelimit');
+const { peerIp, clientIp } = require('../client');
 
 // Form label -> Orders.trade option.
 const TRADES = {
@@ -33,7 +34,10 @@ const FIELDS = [
 ];
 
 const router = express.Router();
-const ipLimit = createLimiter(10, 15 * 60000);
+const visitorLimit = createLimiter(10, 15 * 60000);
+// Ceiling per connecting address. Higher, because all website visitors arrive through
+// Vercel; it still stops a direct caller who fakes a new visitor address each time.
+const peerLimit = createLimiter(100, 15 * 60000);
 // Caps the texts anyone can trigger to one number, whatever IP they come from.
 const phoneLimit = createLimiter(3, 60 * 60000);
 
@@ -43,9 +47,9 @@ function tooMany(res, seconds) {
 }
 
 // Runs before the upload parser so rejected requests aren't buffered.
-// Railway's edge sets X-Real-IP to the client address.
+// A visitor who is already blocked doesn't use up the shared ceiling.
 function limitByIp(req, res, next) {
-  const wait = ipLimit(req.get('x-real-ip') || req.ip);
+  const wait = visitorLimit(clientIp(req)) || peerLimit(peerIp(req));
   return wait ? tooMany(res, wait) : next();
 }
 const upload = multer({ limits: { fileSize: 10 * 1024 * 1024, files: 5, fields: 30 } });

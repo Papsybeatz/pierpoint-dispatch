@@ -144,3 +144,16 @@ test('intake is rate limited by phone and by IP', async () => {
 });
 
 test('records match the schema', checkSchema);
+
+test('website visitors behind one proxy address get separate limits, with a ceiling', async () => {
+  const send = (visitor) => fetch(`${base}/api/intake`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Real-IP': '10.9.9.9', 'X-Vercel-Forwarded-For': visitor },
+    body: '{}',
+  }).then((r) => r.status);
+  for (let i = 0; i < 10; i++) assert.strictEqual(await send('203.0.113.1'), 422);
+  for (let i = 0; i < 5; i++) assert.strictEqual(await send('203.0.113.1'), 429);
+  assert.strictEqual(await send('203.0.113.2'), 422);
+  for (let i = 0; i < 89; i++) assert.strictEqual(await send(`198.51.100.${i}`), 422);
+  assert.strictEqual(await send('192.0.2.1'), 429);
+});
